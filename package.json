@@ -1,0 +1,31 @@
+{
+  "name": "cipherlogic",
+  "version": "1.0.0",
+  "description": "CipherLogic is a secure, Flask-based web application designed for personal file storage and management. It provides users with a dedicated server-side storage space where they can upload, browse, download, and delete files securely. The application features user authentication and action logging to ensure a personalized and trackable experience.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kishoreselvam1909-code/vaultflow.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/kishoreselvam1909-code/vaultflow/issues"
+  },
+  "homepage": "https://github.com/kishoreselvam1909-code/vaultflow#readme",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "crypto": "^1.0.1",
+    "dotenv": "^17.3.1",
+    "express": "^5.2.1",
+    "fs": "^0.0.1-security",
+    "multer": "^2.1.1",
+    "path": "^0.12.7",
+    "pg": "^8.20.0"
+  }
+}

@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CipherLogic | Master Central</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/global-styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        :root {
+            --accent-rose: #f43f5e;
+            --accent-amber: #f59e0b;
+            --accent-emerald: #10b981;
+            --accent-indigo: #6366f1;
+        }
+
+        .font-mono { font-family: 'JetBrains+Mono', monospace; }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .glass-card {
+            background: rgba(23, 28, 41, 0.4);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .status-glow {
+            box-shadow: 0 0 15px currentColor;
+        }
+
+        /* CipherLogic Standard Animations */
+        @keyframes scaleUp { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        .animate-scale-up { animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen bg-[#0b0f1a] overflow-x-hidden">
+    <canvas id="global-canvas"></canvas>
+
+    <!-- ADMIN LOGIN MODAL -->
+    <div id="adminLoginModal" class="fixed inset-0 z-[200] flex items-center justify-center p-6 bg-black/80 backdrop-blur-xl">
+        <div class="glass max-w-md w-full rounded-[2.5rem] p-10 relative z-10 border border-white/10 shadow-[0_0_80px_rgba(244,63,94,0.1)] animate-scale-up">
+            <div class="text-center mb-10">
+                <div class="w-20 h-20 rounded-3xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto mb-6">
+                    <i class="fa-solid fa-shield-halved text-rose-500 text-3xl"></i>
+                </div>
+                <h2 class="text-3xl font-black text-white uppercase tracking-tighter">Master Clearance</h2>
+                <p class="text-slate-500 text-xs mt-3 font-mono tracking-widest uppercase">Encryption Key Required</p>
+            </div>
+            <div class="space-y-6">
+                <div class="relative">
+                    <input type="password" id="adminKey" placeholder="••••••••••••" autocomplete="off" class="w-full bg-black/40 border border-white/10 rounded-2xl px-5 py-5 outline-none focus:ring-2 focus:ring-rose-500/50 transition-all font-mono text-center tracking-[0.5em] text-xl text-white">
+                </div>
+                <div id="adminError" class="text-[10px] text-rose-500 text-center font-bold uppercase tracking-widest hidden bg-rose-500/10 py-2 rounded-lg border border-rose-500/20">Access Authorization Failed</div>
+                <button onclick="authAdmin()" class="w-full bg-rose-600 hover:bg-rose-500 py-5 rounded-2xl font-black tracking-widest uppercase transition-all shadow-xl shadow-rose-600/20 active:scale-95 text-white">Unlock Console</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD -->
+    <div id="adminDashboard" class="hidden">
+        <!-- HEADER -->
+        <nav class="sticky top-0 z-50 bg-[#0b0f1a]/60 backdrop-blur-xl border-b border-white/5 px-8 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <div class="w-10 h-10 rounded-xl bg-rose-500 flex items-center justify-center shadow-lg shadow-rose-500/30">
+                    <i class="fa-solid fa-bolt-lightning text-white text-lg"></i>
+                </div>
+                <h1 class="text-xl font-black text-white tracking-tighter uppercase">Master<span class="text-rose-500">Central</span></h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="blockchainStatus" class="flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/20">
+                    <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse status-glow"></div>
+                    <span class="text-[10px] font-black text-emerald-500 uppercase tracking-widest">Chain Verified</span>
+                </div>
+                <button onclick="loadAdminData()" class="bg-white/5 hover:bg-white/10 border border-white/10 px-4 py-2 rounded-xl text-xs font-bold transition-all text-slate-300"><i class="fa-solid fa-rotate-right mr-2"></i> Sync</button>
+                <button onclick="logoutAdmin()" class="bg-rose-600/10 hover:bg-rose-600 text-rose-500 hover:text-white border border-rose-600/20 px-4 py-2 rounded-xl font-bold text-xs transition uppercase tracking-widest">Exit</button>
+            </div>
+        </nav>
+
+        <main class="max-w-7xl mx-auto py-10 px-6 space-y-10 fade-in">
+            <!-- TOP STATS -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="glass-card p-6 rounded-[2rem] border-l-4 border-indigo-500">
+                    <p class="text-slate-500 text-[10px] uppercase font-bold tracking-widest mb-1">Active Identities</p>
+                    <h3 class="text-4xl font-black text-white" id="userCount">0</h3>
+                    <div class="mt-4 flex items-center gap-2 text-[10px] text-indigo-400 font-mono">
+                        <i class="fa-solid fa-database"></i> SQLITE_USER_TABLE_SYNC
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-[2rem] border-l-4 border-amber-500">
+                    <p class="text-slate-500 text-[10px] uppercase font-bold tracking-widest mb-1">Shadow Mirrors</p>
+                    <h3 class="text-4xl font-black text-white" id="mirrorCount">0</h3>
+                    <div class="mt-4 flex items-center gap-2 text-[10px] text-amber-500 font-mono">
+                        <i class="fa-solid fa-ghost"></i> RECOVERABLE_PAYLOADS
+                    </div>
+                </div>
+                <div class="glass-card p-6 rounded-[2rem] border-l-4 border-emerald-500">
+                    <p class="text-slate-500 text-[10px] uppercase font-bold tracking-widest mb-1">Blockchain Ledger</p>
+                    <h3 class="text-4xl font-black text-white" id="blockCount">0</h3>
+                    <div class="mt-4 flex items-center gap-2 text-[10px] text-emerald-500 font-mono overflow-hidden whitespace-nowrap text-ellipsis" id="chainHash">
+                        <i class="fa-solid fa-link"></i> VERIFYING...
+                    </div>
+                </div>
+            </div>
+
+            <!-- REGISTERED IDENTITIES SECTION -->
+            <section class="glass-card rounded-[2.5rem] p-8 border border-white/5">
+                <div class="flex justify-between items-center mb-10">
+                    <div>
+                        <h2 class="text-2xl font-black text-white uppercase tracking-tight">Identity Management</h2>
+                        <p class="text-slate-500 text-xs mt-1 font-medium italic">Administrative authority over zero-knowledge user accounts.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                            <input type="text" id="userSearch" onkeyup="filterUsers()" placeholder="Search Identity..." class="bg-black/20 border border-white/10 rounded-xl pl-10 pr-4 py-2 text-xs outline-none focus:ring-1 focus:ring-indigo-500 transition-all w-64">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="text-[10px] text-slate-500 uppercase tracking-[0.2em] border-b border-white/5">
+                                <th class="pb-6 font-bold pl-4">ID</th>
+                                <th class="pb-6 font-bold">Identity Profile</th>
+                                <th class="pb-6 font-bold">Encrypted Gateway</th>
+                                <th class="pb-6 font-bold text-right">Vault Load</th>
+                                <th class="pb-6 font-bold text-center">Status</th>
+                                <th class="pb-6 font-bold text-right pr-4">Operations</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody" class="divide-y divide-white/[0.03]">
+                            <!-- Dynamic Content -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SHADOW MIRROR SECTION -->
+            <section class="glass-card rounded-[2.5rem] p-8 border border-white/5 relative overflow-hidden">
+                <div class="absolute -top-20 -right-20 text-white/[0.02] text-[20rem] pointer-events-none select-none italic font-black">RAID</div>
+                <div class="flex justify-between items-center mb-10 relative z-10">
+                    <div>
+                        <h2 class="text-2xl font-black text-amber-500 uppercase tracking-tight">RAID Shadow Mirror</h2>
+                        <p class="text-slate-500 text-xs mt-1 font-medium italic">Emergency restoration bridge for intercepted file deletions.</p>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto relative z-10">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="text-[10px] text-slate-500 uppercase tracking-[0.2em] border-b border-white/5">
+                                <th class="pb-6 font-bold pl-4">Owner</th>
+                                <th class="pb-6 font-bold">Mirrored Payload Path</th>
+                                <th class="pb-6 font-bold text-right">Size</th>
+                                <th class="pb-6 font-bold text-right">Intercepted</th>
+                                <th class="pb-6 font-bold text-right pr-4">Operations</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mirrorTableBody" class="divide-y divide-white/[0.03]">
+                            <!-- Dynamic Content -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- DATABASE EXPLORER SECTION -->
+            <section class="glass-card rounded-[2.5rem] p-8 border border-white/5">
+                <div class="flex justify-between items-center mb-10">
+                    <div>
+                        <h2 class="text-2xl font-black text-indigo-500 uppercase tracking-tight">System Database Ledger</h2>
+                        <p class="text-slate-500 text-xs mt-1 font-medium italic">Direct inspection of the underlying SQLite relational tables.</p>
+                    </div>
+                    <button onclick="loadDbExplorer()" class="text-xs font-bold text-indigo-400 hover:text-indigo-300 transition-all uppercase tracking-widest"><i class="fa-solid fa-database mr-2"></i> Refresh Data</button>
+                </div>
+                
+                <div id="dbExplorerContent" class="space-y-12">
+                    <!-- Tables will populate here -->
+                </div>
+            </section>
+        </main>
+    </div>
+        </main>
+    </div>
+
+    <!-- USER LOGS MODAL -->
+    <div id="userLogsModal" class="fixed inset-0 z-[260] hidden items-center justify-center p-6 bg-black/90 backdrop-blur-2xl">
+        <div class="glass max-w-2xl w-full rounded-[2.5rem] p-8 border border-white/10 shadow-2xl flex flex-col max-h-[80vh] animate-scale-up">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-black text-white uppercase flex items-center gap-3">
+                    <i class="fa-solid fa-list-check text-indigo-500"></i> <span id="logUserEmail">User Logs</span>
+                </h3>
+                <button onclick="closeLogsModal()" class="text-slate-500 hover:text-white transition-all text-xl"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="overflow-y-auto flex-1 pr-2 custom-scrollbar">
+                <div id="logsContent" class="space-y-3">
+                    <!-- Logs will populate here -->
+                </div>
+            </div>
+            <div class="mt-6 pt-6 border-t border-white/5 flex justify-end">
+                <button onclick="closeLogsModal()" class="bg-indigo-600/20 hover:bg-indigo-600 text-indigo-400 hover:text-white px-8 py-3 rounded-xl font-bold text-xs uppercase tracking-widest transition-all">Close Viewer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT USER MODAL -->
+    <div id="editUserModal" class="fixed inset-0 z-[250] hidden items-center justify-center p-6 bg-black/80 backdrop-blur-xl">
+        <div class="glass max-w-lg w-full rounded-[2.5rem] p-10 border border-white/10 shadow-2xl animate-scale-up">
+            <h3 class="text-2xl font-black text-white uppercase mb-8 flex items-center gap-3">
+                <i class="fa-solid fa-user-pen text-indigo-500"></i> Modify Identity
+            </h3>
+            <div class="space-y-6">
+                <input type="hidden" id="editUserId">
+                <div>
+                    <label class="text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-2 block">Full Name</label>
+                    <input type="text" id="editUserName" class="w-full bg-black/40 border border-white/10 rounded-xl px-5 py-4 outline-none focus:ring-1 focus:ring-indigo-500 transition-all text-white">
+                </div>
+                <div>
+                    <label class="text-[10px] text-slate-500 uppercase font-bold tracking-widest mb-2 block">Email Address</label>
+                    <input type="email" id="editUserEmail" class="w-full bg-black/40 border border-white/10 rounded-xl px-5 py-4 outline-none focus:ring-1 focus:ring-indigo-500 transition-all text-white">
+                </div>
+                <div class="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
+                    <div>
+                        <p class="text-xs font-bold text-white uppercase tracking-wide">Verification Status</p>
+                        <p class="text-[10px] text-slate-500 mt-0.5">Allow access to the vault infrastructure.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="editUserVerified" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                    </label>
+                </div>
+                <div class="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
+                    <div>
+                        <p class="text-xs font-bold text-amber-500 uppercase tracking-wide">Vault Restriction</p>
+                        <p class="text-[10px] text-slate-500 mt-0.5">Lock user access to all files and dashboard.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="editUserLocked" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                    </label>
+                </div>
+                <div class="flex gap-4 pt-4">
+                    <button onclick="closeEditModal()" class="flex-1 bg-white/5 hover:bg-white/10 py-4 rounded-xl font-bold text-xs uppercase tracking-widest transition-all">Cancel</button>
+                    <button onclick="saveUserUpdate()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 py-4 rounded-xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-indigo-600/20 text-white">Save Changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFICATION TOAST OVERLAY -->
+    <div id="toastContainer" class="fixed bottom-6 right-6 z-[300] flex flex-col gap-3 pointer-events-none"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="/static/global-background.js"></script>
+    <script src="/static/custom-modals.js"></script>
+    <script>
+        let allUsers = [];
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const isSuccess = type === 'success';
+            const color = isSuccess ? 'emerald' : 'rose';
+            const icon = isSuccess ? 'fa-circle-check' : 'fa-triangle-exclamation';
+            toast.className = `flex items-center gap-4 px-6 py-4 rounded-2xl shadow-2xl backdrop-blur-xl border border-${color}-500/30 bg-[#0b0f1a]/90 transform translate-y-10 opacity-0 transition-all duration-400 pointer-events-auto min-w-[300px]`;
+            toast.innerHTML = `
+                <div class="w-10 h-10 rounded-full bg-${color}-500/10 flex items-center justify-center text-${color}-500">
+                    <i class="fa-solid ${icon} text-lg"></i>
+                </div>
+                <div class="flex-1">
+                    <p class="text-[10px] text-slate-500 uppercase font-black tracking-widest mb-0.5">${type === 'success' ? 'System Success' : 'System Error'}</p>
+                    <p class="text-sm font-bold text-white">${message}</p>
+                </div>
+            `;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.remove('translate-y-10', 'opacity-0'); }, 10);
+            setTimeout(() => { toast.classList.add('translate-y-10', 'opacity-0'); setTimeout(() => toast.remove(), 400); }, 4000);
+        }
+
+        function formatSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+        }
+
+        async function authAdmin() {
+            const key = document.getElementById('adminKey').value;
+            const err = document.getElementById('adminError');
+            err.classList.add('hidden');
+            try {
+                const res = await fetch('/admin/auth', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({admin_key: key})
+                });
+                if (res.ok) {
+                    document.getElementById('adminLoginModal').classList.add('hidden');
+                    document.getElementById('adminDashboard').classList.remove('hidden');
+                    loadAdminData();
+                    showToast("Master Access Authorized");
+                } else {
+                    err.classList.remove('hidden');
+                }
+            } catch (e) {
+                err.innerText = "Control Gateway Unavailable";
+                err.classList.remove('hidden');
+            }
+        }
+
+        document.getElementById('adminKey').addEventListener('keypress', e => e.key === 'Enter' && authAdmin());
+
+        async function loadAdminData() {
+            loadDbExplorer();
+            try {
+                const [usersRes, mirrorsRes, chainRes] = await Promise.all([
+                    fetch('/api/admin/users'), fetch('/api/admin/mirrors'), fetch('/api/admin/blockchain_status')
+                ]);
+                
+                if (usersRes.status === 401 || mirrorsRes.status === 401 || chainRes.status === 401) {
+                    document.getElementById('adminDashboard').classList.add('hidden');
+                    document.getElementById('adminLoginModal').classList.remove('hidden');
+                    return;
+                }
+
+                if (!usersRes.ok || !mirrorsRes.ok || !chainRes.ok) {
+                    throw new Error("System API Error");
+                }
+
+                allUsers = await usersRes.json();
+                const mirrors = await mirrorsRes.json();
+                const chain = await chainRes.json();
+
+                renderUsers(allUsers);
+
+                document.getElementById('mirrorCount').innerText = mirrors.length;
+                document.getElementById('mirrorTableBody').innerHTML = mirrors.map(m => `
+                    <tr class="hover:bg-white/[0.02] transition">
+                        <td class="py-5 pl-4 font-mono text-xs text-amber-500/60 font-bold">#${m.user_id}</td>
+                        <td class="py-5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center text-amber-500/50">
+                                    <i class="fa-solid fa-file-shield"></i>
+                                </div>
+                                <span class="font-mono text-[11px] text-slate-300">${m.rel_path}</span>
+                            </div>
+                        </td>
+                        <td class="py-5 text-right font-mono text-xs text-slate-400 font-bold">${formatSize(m.size)}</td>
+                        <td class="py-5 text-right text-[10px] text-slate-500 uppercase font-black tracking-tighter">${new Date(m.timestamp * 1000).toLocaleString()}</td>
+                        <td class="py-5 text-right pr-4 space-x-2 flex items-center justify-end">
+                            <button onclick="restoreFile(${m.user_id}, '${m.rel_path.replace(/'/g, "\\'")}')" class="bg-amber-500 text-black px-4 py-1.5 rounded-lg text-[9px] uppercase font-black tracking-widest transition shadow-lg shadow-amber-500/20 active:scale-95 hover:bg-amber-400">
+                                Restore
+                            </button>
+                            <button onclick="purgeFile(${m.user_id}, '${m.rel_path.replace(/'/g, "\\'")}')" class="bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white border border-rose-500/20 px-3 py-1.5 rounded-lg text-[9px] uppercase font-black tracking-widest transition active:scale-95">
+                                Purge
+                            </button>
+                        </td>
+                    </tr>
+                `).join('') || `<tr><td colspan="5" class="py-12 text-center text-slate-600 text-[10px] font-black uppercase tracking-[0.3em]">No Shadow Mirrors Detected</td></tr>`;
+
+                // Blockchain Status
+                const chainStatus = document.getElementById('blockchainStatus');
+                const chainHash = document.getElementById('chainHash');
+                document.getElementById('blockCount').innerText = chain.total_blocks;
+                
+                if (chain.is_valid) {
+                    chainStatus.className = "flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/20";
+                    chainHash.innerHTML = `<i class="fa-solid fa-link"></i> ${chain.last_hash || 'READY'}`;
+                } else {
+                    chainStatus.className = "flex items-center gap-2 px-4 py-2 rounded-full bg-rose-500/10 border border-rose-500/20";
+                    chainHash.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-rose-500"></i> TAMPER DETECTED`;
+                    showToast("Critical: Blockchain Mismatch!", "error");
+                }
+
+            } catch (e) {
+                showToast("System Synchronization Failed", "error");
+            }
+        }
+
+        function renderUsers(users) {
+            document.getElementById('userCount').innerText = users.length;
+            document.getElementById('usersTableBody').innerHTML = users.map(u => `
+                <tr class="hover:bg-white/[0.02] transition">
+                    <td class="py-6 pl-4 font-mono text-xs text-slate-500">#${u.id}</td>
+                    <td class="py-6">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-500 border border-indigo-500/20">
+                                <span class="font-black text-xs uppercase">${u.name ? u.name.substring(0,2) : '??'}</span>
+                            </div>
+                            <div>
+                                <p class="font-bold text-white text-sm tracking-tight">${u.name || 'Unknown'}</p>
+                                <p class="text-[10px] text-slate-500 font-mono mt-0.5">DOB: ${u.dob || 'N/A'}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-6">
+                        <span class="text-indigo-400/80 font-mono text-[11px] bg-indigo-400/5 px-2 py-1 rounded-md border border-indigo-400/10">${u.email}</span>
+                    </td>
+                    <td class="py-6 text-right font-mono text-xs text-slate-400">${formatSize(u.vault_size)}</td>
+                    <td class="py-6">
+                        <span class="px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest ${u.is_locked ? 'bg-amber-500/10 text-amber-500 border border-amber-500/20' : 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20'}">
+                            ${u.is_locked ? 'Locked' : 'Active'}
+                        </span>
+                        ${!u.is_verified ? '<span class="ml-2 px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest bg-rose-500/10 text-rose-500 border border-rose-500/20">Unverified</span>' : ''}
+                    </td>
+
+                    <td class="py-6 text-right pr-4 space-x-2">
+                        <button onclick="toggleUserLock(${u.id}, ${u.is_locked})" class="${u.is_locked ? 'text-amber-500' : 'text-slate-400'} hover:text-amber-400 transition p-2" title="${u.is_locked ? 'Unlock Vault' : 'Lock Vault'}">
+                            <i class="fa-solid ${u.is_locked ? 'fa-lock' : 'fa-unlock'}"></i>
+                        </button>
+                        <button onclick="viewUserLogs(${u.id}, '${u.email}')" class="text-slate-400 hover:text-indigo-400 transition p-2" title="Activity Logs">
+                            <i class="fa-solid fa-terminal"></i>
+                        </button>
+                        <button onclick="openEditModal(${u.id})" class="text-slate-400 hover:text-white transition p-2" title="Edit Profile">
+                            <i class="fa-solid fa-sliders"></i>
+                        </button>
+                        <button onclick="deleteUser(${u.id}, '${u.email}')" class="text-rose-500/50 hover:text-rose-500 transition p-2" title="Purge Identity">
+                            <i class="fa-solid fa-skull"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('') || `<tr><td colspan="6" class="py-12 text-center text-slate-600 text-[10px] font-black uppercase tracking-[0.3em]">No Active Identitites</td></tr>`;
+        }
+
+        async function toggleUserLock(userId, currentStatus) {
+            const newStatus = !currentStatus;
+            try {
+                const response = await fetch('/api/admin/update_user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: userId, is_locked: newStatus })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    showToast(newStatus ? "Vault Access Restricted" : "Vault Access Restored", "success");
+                    loadAdminData();
+                } else {
+                    showToast(data.message, "error");
+                }
+            } catch (e) { showToast("Critical Network Failure", "error"); }
+        }
+
+        async function viewUserLogs(userId, email) {
+            document.getElementById('logUserEmail').innerText = `Logs: ${email}`;
+            document.getElementById('logsContent').innerHTML = `<div class="text-center py-10 text-slate-500 font-mono text-xs animate-pulse uppercase tracking-widest">Retrieving User Activity Ledger...</div>`;
+            document.getElementById('userLogsModal').classList.replace('hidden', 'flex');
+            
+            try {
+                const res = await fetch(`/api/admin/user_logs/${userId}`);
+                if (res.ok) {
+                    const logs = await res.json();
+                    document.getElementById('logsContent').innerHTML = logs.map(l => {
+                        const canRestore = l.can_restore;
+                        const isDeletionLog = l.action.includes("Deleted file: ") || l.action.includes("Log (Record Only): ");
+                        const filePath = l.action.includes(": ") ? l.action.split(": ")[1] : "";
+                        
+                        return `
+                        <div class="p-4 bg-white/[0.02] border border-white/5 rounded-xl flex items-center justify-between group hover:border-indigo-500/30 transition">
+                            <div class="flex items-center gap-4">
+                                <div class="w-2 h-2 rounded-full ${canRestore ? 'bg-rose-500' : 'bg-indigo-500'} shadow-[0_0_8px_rgba(99,102,241,0.5)]"></div>
+                                <span class="text-sm text-slate-200 font-medium">${l.action}</span>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <span class="text-[10px] font-mono text-slate-500 group-hover:text-indigo-400 transition">${l.timestamp}</span>
+                                ${canRestore ? `
+                                    <button onclick="restoreFile(${userId}, '${filePath.replace(/'/g, "\\'")}')" class="bg-emerald-500/10 hover:bg-emerald-500 text-emerald-500 hover:text-white px-3 py-1 rounded-lg text-[9px] uppercase font-black tracking-widest transition">
+                                        Retrieve
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    `}).join('') || `<div class="text-center py-10 text-slate-500 font-mono text-xs">NO ACTIVITY LOGS FOUND FOR THIS IDENTITY</div>`;
+                }
+            } catch (e) {
+                showToast("Log Retrieval Failed", "error");
+            }
+        }
+
+        function closeLogsModal() {
+            document.getElementById('userLogsModal').classList.replace('flex', 'hidden');
+        }
+
+        function filterUsers() {
+            const query = document.getElementById('userSearch').value.toLowerCase();
+            const filtered = allUsers.filter(u => u.name?.toLowerCase().includes(query) || u.email.toLowerCase().includes(query) || u.id.toString().includes(query));
+            renderUsers(filtered);
+        }
+
+        function openEditModal(userId) {
+            const user = allUsers.find(u => u.id === userId);
+            if (!user) return;
+            document.getElementById('editUserId').value = user.id;
+            document.getElementById('editUserName').value = user.name || '';
+            document.getElementById('editUserEmail').value = user.email;
+            document.getElementById('editUserVerified').checked = user.is_verified;
+            document.getElementById('editUserLocked').checked = user.is_locked;
+            document.getElementById('editUserModal').classList.replace('hidden', 'flex');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editUserModal').classList.replace('flex', 'hidden');
+        }
+
+        async function saveUserUpdate() {
+            const id = document.getElementById('editUserId').value;
+            const data = {
+                id: id,
+                name: document.getElementById('editUserName').value,
+                email: document.getElementById('editUserEmail').value,
+                is_verified: document.getElementById('editUserVerified').checked,
+                is_locked: document.getElementById('editUserLocked').checked
+            };
+            try {
+                const res = await fetch('/api/admin/update_user', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)
+                });
+                if (res.ok) {
+                    showToast("Identity Profile Updated");
+                    closeEditModal();
+                    loadAdminData();
+                } else {
+                    const err = await res.json();
+                    showToast(err.message || "Update Failed", "error");
+                }
+            } catch (e) { showToast("Connection Error", "error"); }
+        }
+
+        async function restoreFile(userId, relPath) {
+            const confirmed = await CipherModal.confirm(`BEAM PAYLOAD: Restore '${relPath}' to User #${userId}'s active vault?`, "Confirm Restoration");
+            if (!confirmed) return;
+            try {
+                const res = await fetch('/api/admin/restore', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ user_id: userId, rel_path: relPath })
+                });
+                if (res.ok) {
+                    showToast("Payload Successfully Restored!");
+                    loadAdminData();
+                } else showToast("Restoration Protocol Failed", "error");
+            } catch (e) { showToast("Connection Link Severed", "error"); }
+        }
+
+        async function purgeFile(userId, relPath) {
+            const confirmed = await CipherModal.confirm(`CRITICAL PURGE: Permanently delete '${relPath}' from the server mirror? This CANNOT be undone.`, "Confirm Permanent Purge");
+            if (!confirmed) return;
+            try {
+                const res = await fetch('/api/admin/purge_mirror', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ user_id: userId, rel_path: relPath })
+                });
+                if (res.ok) {
+                    showToast("Payload Permanently Purged", "error");
+                    loadAdminData();
+                } else showToast("Purge Protocol Failed", "error");
+            } catch (e) { showToast("Connection Link Severed", "error"); }
+        }
+
+        async function deleteUser(userId, email) {
+            const code = await CipherModal.prompt(`SYSTEM PURGE: Type '${email}' to permanently delete User #${userId} and all data:`, "Permanent Identity Purge");
+            if (code !== email) return;
+            
+            try {
+                const res = await fetch('/api/admin/delete_user', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ user_id: userId })
+                });
+                if (res.ok) {
+                    showToast("Identity Successfully Purged", "error");
+                    loadAdminData();
+                } else showToast("Purge Execution Failed", "error");
+            } catch (e) { showToast("Command Execution Error", "error"); }
+        }
+
+        async function loadDbExplorer() {
+            const container = document.getElementById('dbExplorerContent');
+            try {
+                const res = await fetch('/api/admin/db_explorer');
+                if (!res.ok) return;
+                const data = await res.json();
+                
+                let html = '';
+                for (const [tableName, info] of Object.entries(data)) {
+                    html += `
+                        <div class="space-y-4">
+                            <h3 class="text-sm font-black text-white uppercase tracking-[0.2em] flex items-center gap-2">
+                                <i class="fa-solid fa-table text-indigo-400"></i> ${tableName}
+                            </h3>
+                            <div class="overflow-x-auto rounded-2xl border border-white/5 bg-black/20">
+                                <table class="w-full text-left text-[10px] font-mono">
+                                    <thead>
+                                        <tr class="bg-white/5 text-slate-400 uppercase">
+                                            ${info.columns.map(col => `<th class="px-4 py-3 font-bold border-r border-white/5">${col}</th>`).join('')}
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-white/5">
+                                        ${info.rows.map(row => `
+                                            <tr class="hover:bg-white/[0.02] transition text-slate-300">
+                                                ${row.map(cell => `<td class="px-4 py-2 border-r border-white/5 truncate max-w-[200px]" title="${cell}">${cell}</td>`).join('')}
+                                            </tr>
+                                        `).join('') || `<tr><td colspan="${info.columns.length}" class="py-8 text-center text-slate-600 uppercase tracking-widest">No Records</td></tr>`}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+                }
+                container.innerHTML = html;
+            } catch (e) { console.error("DB Explorer Error:", e); }
+        }
+
+        function logoutAdmin() {
+            window.location.href = '/logout';
+        }
+
+        loadAdminData();
+    </script>
+</body>
+</html>

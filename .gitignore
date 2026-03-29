@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+instance/
+node_modules/
+uploads/
+Server_Side_Storage/
+.env
+test_10mb.txt
+test_document.txt

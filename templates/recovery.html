@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CipherLogic | Emergency Recovery</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/static/global-styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="text-slate-200 min-h-screen flex items-center justify-center p-4">
+    <canvas id="global-canvas"></canvas>
+
+    <div class="max-w-md w-full glass rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden">
+        <!-- Minimalist Back Arrow -->
+        <a href="/" class="absolute top-8 left-8 text-slate-500 hover:text-rose-400 transition-all cursor-pointer z-20" title="Back to Login">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+        </a>
+
+        <div id="headerText" class="text-center mb-10">
+            <div class="inline-block px-4 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-semibold mb-4 tracking-wider uppercase">Vault Unlock</div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Emergency Recovery</h1>
+            <p class="text-slate-400 text-sm mt-4 leading-relaxed">
+                For maximum security, we do not use email-based password resets. To regain access, you must manually provide your unique 32-digit security key.
+            </p>
+        </div>
+        
+        <!-- Recovery Form -->
+        <div id="recoveryForm" class="space-y-5">
+            <div id="errorMsg" class="hidden p-4 bg-red-500/10 border border-red-500/20 rounded-2xl flex items-start gap-3">
+                <i class="fa-solid fa-circle-exclamation text-red-500 mt-0.5"></i>
+                <div>
+                    <h3 class="text-sm font-bold text-red-400">Access Denied</h3>
+                    <p id="errorText" class="text-xs text-red-300/80 mt-1 leading-relaxed">Incorrect recovery key. Please check for typos or refer to your physical backup.</p>
+                </div>
+            </div>
+
+            <div class="space-y-1">
+                <input type="email" id="email" placeholder="Registered Email address" autocomplete="email" class="w-full bg-black/20 border border-white/10 rounded-2xl px-5 py-4 outline-none focus:ring-2 focus:ring-rose-500/50 transition-all text-white placeholder:text-slate-600">
+            </div>
+            
+            <div class="space-y-1">
+                <div class="relative">
+                    <textarea id="recovery_key" placeholder="32-Digit Security Key" class="w-full bg-black/20 border border-white/10 rounded-2xl px-5 py-4 outline-none focus:ring-2 focus:ring-rose-500/50 transition-all text-white placeholder:text-slate-600 h-24 resize-none uppercase tracking-widest text-xs" maxlength="32"></textarea>
+                </div>
+                <p class="text-[10px] text-slate-500 ml-4">Check your physical backup or initial registration record.</p>
+            </div>
+
+            <div class="space-y-1">
+                <input type="password" id="new_pass" placeholder="New Secure Password" class="w-full bg-black/20 border border-white/10 rounded-2xl px-5 py-4 outline-none focus:ring-2 focus:ring-rose-500/50 transition-all text-white placeholder:text-slate-600">
+            </div>
+
+            <button onclick="handleRecovery()" id="btn" class="w-full bg-rose-600 hover:bg-rose-500 py-4 rounded-2xl font-bold transition-all shadow-lg shadow-rose-500/20 active:scale-[0.98] text-white">Unlock Vault</button>
+            
+            <p class="text-center text-sm text-slate-500 mt-6">
+                Found your password? <a href="/" class="text-rose-400 hover:text-rose-300 transition-colors font-semibold">Sign In</a>
+            </p>
+        </div>
+
+        <!-- Success Feedback -->
+        <div id="successMsg" class="hidden flex-col items-center justify-center space-y-6 step-animate py-8 text-center">
+            <div class="w-24 h-24 rounded-full bg-green-500/10 border border-green-500/20 flex items-center justify-center">
+                <i class="fa-solid fa-unlock-keyhole text-green-400 text-4xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl font-bold text-white mb-2">Vault Restored</h2>
+                <p class="text-slate-400 text-sm">Your password has been updated. Redirecting to login...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="/static/global-background.js"></script>
+    <script>
+        async function handleRecovery() {
+            const email = document.getElementById('email').value.trim();
+            const recovery_key = document.getElementById('recovery_key').value.trim();
+            const new_password = document.getElementById('new_pass').value;
+            
+            const errorMsg = document.getElementById('errorMsg');
+            const errorText = document.getElementById('errorText');
+            errorMsg.classList.add('hidden');
+
+            if (!email || !recovery_key || !new_password) {
+                errorText.innerText = "Please fill in all fields.";
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+
+            const btn = document.getElementById('btn');
+            const originalText = btn.innerText;
+            btn.innerText = 'Verifying Key...'; btn.disabled = true;
+
+            try {
+                const res = await fetch('/recover', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ email, recovery_key, new_password })
+                });
+                
+                const data = await res.json();
+                if (res.ok) {
+                    document.getElementById('recoveryForm').classList.add('hidden');
+                    document.getElementById('headerText').classList.add('hidden');
+                    document.getElementById('successMsg').classList.remove('hidden');
+                    document.getElementById('successMsg').classList.add('flex');
+                    setTimeout(() => window.location.href = '/', 2500);
+                } else { 
+                    errorText.innerText = data.message || "Invalid credentials or key. Please check for typos or look at your physical backup.";
+                    errorMsg.classList.remove('hidden');
+                }
+            } catch(e) {
+                errorText.innerText = "Security gateway timeout. Check connection.";
+                errorMsg.classList.remove('hidden');
+            }
+            finally { btn.innerText = originalText; btn.disabled = false; }
+        }
+    </script>
+</body>
+</html>

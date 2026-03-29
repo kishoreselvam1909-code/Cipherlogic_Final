@@ -1,0 +1,66 @@
+/**
+ * CipherLogic High-Contrast Light Theme
+ */
+
+body.light-mode {
+    --bg-color: #FFFFFF;
+    --card-bg: rgba(255, 255, 255, 0.9);
+    --text-primary: #000000;
+    --text-secondary: #1D1D1F;
+    --border-color: #D2D2D7;
+    --accent-color: #0066CC;
+    --input-bg: #F5F5F7;
+    --input-border: #D2D2D7;
+}
+
+body.light-mode .glass {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+    color: #000000;
+}
+
+body.light-mode h1, 
+body.light-mode h2, 
+body.light-mode h3, 
+body.light-mode p, 
+body.light-mode label,
+body.light-mode span,
+body.light-mode .text-indigo-300,
+body.light-mode .text-slate-500,
+body.light-mode .text-slate-400,
+body.light-mode .text-indigo-400,
+body.light-mode .text-slate-300,
+body.light-mode button {
+    color: #000000 !important;
+}
+
+body.light-mode .uppercase.font-bold,
+body.light-mode .font-black {
+    color: #000000 !important;
+}
+
+body.light-mode input::placeholder {
+    color: #86868b !important;
+}
+
+body.light-mode .bg-black/20,
+body.light-mode .bg-black/30 {
+    background-color: rgba(0, 0, 0, 0.05) !important;
+}
+
+body.light-mode .border-white/5,
+body.light-mode .border-white/10 {
+    border-color: #D2D2D7 !important;
+}
+
+/* Animations for Light Theme */
+@keyframes glowLight {
+    0% { box-shadow: 0 0 5px rgba(0, 102, 204, 0.2); }
+    50% { box-shadow: 0 0 20px rgba(0, 102, 204, 0.4); }
+    100% { box-shadow: 0 0 5px rgba(0, 102, 204, 0.2); }
+}
+
+body.light-mode .glass:hover {
+    animation: glowLight 3s infinite ease-in-out;
+}
